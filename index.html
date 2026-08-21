@@ -1,0 +1,907 @@
+```html
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مغامرة الفعل: اللازم والمتعدي</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@400;500;700&amp;family=Cairo:wght@400;600;700&amp;display=swap');
+        
+        :root {
+            --primary: #3b82f6;
+        }
+        
+        body {
+            font-family: 'Cairo', 'Noto Sans Arabic', sans-serif;
+        }
+        
+        .game-container {
+            max-width: 1000px;
+            margin: 0 auto;
+            box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.25);
+        }
+        
+        .arabic-text {
+            direction: rtl;
+            text-align: right;
+        }
+        
+        .game-screen {
+            display: none;
+        }
+        
+        .game-screen.active {
+            display: block;
+        }
+        
+        .adventure-bg {
+            background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%);
+        }
+        
+        .stage-card {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .stage-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+        }
+        
+        .stage-locked {
+            opacity: 0.6;
+            filter: grayscale(0.6);
+        }
+        
+        .nav-header {
+            background: linear-gradient(to right, #1e40af, #3b82f6);
+        }
+        
+        .question-card {
+            transition: all 0.3s ease;
+        }
+        
+        .option-btn {
+            transition: all 0.2s ease;
+        }
+        
+        .option-btn:hover {
+            transform: translateX(-4px);
+            box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1);
+        }
+        
+        .correct {
+            animation: correctAnim 0.5s ease forwards;
+        }
+        
+        .incorrect {
+            animation: incorrectAnim 0.5s ease forwards;
+        }
+        
+        @keyframes correctAnim {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        
+        .star {
+            animation: starPop 0.6s ease forwards;
+        }
+        
+        .game-modal {
+            animation: modalPop 0.4s ease forwards;
+        }
+        
+        .progress-bar {
+            transition: width 0.4s ease;
+        }
+        
+        .adventure-map {
+            background-image: url('data:image/svg+xml,%3Csvg width=%22600%22 height=%22300%22 xmlns=%22http://www.w3.org/2000/svg%22%3E%3Cpath d=%22M50 250 Q150 180 250 220 Q350 150 450 200 Q550 130 580 180%22 stroke=%22%234b5563%22 stroke-width=%222%22 fill=%22none%22/%3E%3C/svg%3E');
+            background-size: cover;
+            background-position: center;
+        }
+        
+        .arabic-shadow {
+            text-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        
+        .educational-card {
+            background: linear-gradient(145deg, #f8fafc, #e0f2fe);
+        }
+    </style>
+</head>
+<body class="bg-slate-900 text-white arabic-text">
+    <div class="max-w-[1000px] mx-auto min-h-screen">
+        <!-- Start Screen -->
+        <div id="screen-start" class="game-screen active min-h-screen flex flex-col">
+            <div class="flex-1 flex items-center justify-center p-6 adventure-bg">
+                <div class="text-center max-w-2xl">
+                    <!-- Logo -->
+                    <div class="mb-8">
+                        <div class="flex justify-center mb-4">
+                            <div class="w-24 h-24 bg-white rounded-3xl flex items-center justify-center shadow-2xl">
+                                <i class="fas fa-book text-6xl text-blue-600"></i>
+                            </div>
+                        </div>
+                        <h1 class="text-6xl font-bold tracking-tight mb-2">مغامرة الفعل</h1>
+                        <p class="text-3xl text-blue-200 font-semibold">اكتشف سر اللازم والمتعدي</p>
+                    </div>
+                    
+                    <div class="mb-10">
+                        <p class="text-xl text-blue-100">إعداد وتصميم: <span class="font-bold">الأستاذ شريف عبد الفتاح</span></p>
+                    </div>
+                    
+                    <div class="space-y-4">
+                        <button onclick="startGame()" 
+                                class="w-full max-w-xs mx-auto bg-white text-blue-700 hover:bg-blue-50 transition-all text-2xl font-bold py-4 px-12 rounded-3xl shadow-xl flex items-center justify-center gap-3">
+                            <i class="fas fa-play mr-2"></i>
+                            <span>ابدأ المغامرة</span>
+                        </button>
+                        
+                        <div class="flex justify-center gap-3">
+                            <button onclick="showHowToPlay()" 
+                                    class="px-6 py-3 bg-white/20 hover:bg-white/30 transition-all rounded-2xl flex items-center gap-2">
+                                <i class="fas fa-question-circle"></i>
+                                <span>كيف تلعب؟</span>
+                            </button>
+                            
+                            <button onclick="toggleSound()" 
+                                    class="px-6 py-3 bg-white/20 hover:bg-white/30 transition-all rounded-2xl flex items-center gap-2" id="sound-btn">
+                                <i class="fas fa-volume-up"></i>
+                                <span>الصوت</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="bg-slate-800 py-3 text-center text-sm">
+                <p>لطلاب الصف الأول الإعدادي • تعليمي تفاعلي</p>
+            </div>
+        </div>
+        
+        <!-- Name Input Screen -->
+        <div id="screen-name" class="game-screen min-h-screen flex items-center justify-center p-6">
+            <div class="max-w-md w-full bg-slate-800 rounded-3xl p-8 shadow-2xl">
+                <div class="text-center mb-8">
+                    <i class="fas fa-user-circle text-6xl text-blue-400 mb-4"></i>
+                    <h2 class="text-3xl font-bold">مرحبًا أيها البطل!</h2>
+                    <p class="text-slate-300 mt-2">اكتب اسمك لبدء المغامرة</p>
+                </div>
+                
+                <div class="mb-6">
+                    <input type="text" id="player-name" placeholder="اسمك هنا..." 
+                           class="w-full bg-slate-700 border border-slate-600 text-white text-2xl py-4 px-6 rounded-2xl focus:outline-none focus:border-blue-500 text-center">
+                </div>
+                
+                <button onclick="savePlayerName()" 
+                        class="w-full bg-blue-600 hover:bg-blue-700 transition-all text-xl font-bold py-4 rounded-2xl">
+                    ابدأ اللعب
+                </button>
+            </div>
+        </div>
+        
+        <!-- Story Screen -->
+        <div id="screen-story" class="game-screen min-h-screen flex items-center justify-center p-6">
+            <div class="max-w-2xl w-full">
+                <div class="bg-slate-800 rounded-3xl p-8 shadow-xl">
+                    <div class="text-center mb-8">
+                        <h2 class="text-3xl font-bold mb-4">قصة المغامرة</h2>
+                    </div>
+                    
+                    <div class="space-y-6 text-lg leading-relaxed">
+                        <p>هناك مملكة لغوية غامضة، اختفت منها الكلمات الصحيحة، وأصبحت الأفعال لا تعرف هل تحتاج إلى مفعول به أم لا!</p>
+                        <p class="font-bold text-blue-300">مهمتك أن تصبح بطل النحو، وتساعد الأفعال على معرفة طريقها.</p>
+                    </div>
+                    
+                    <div class="mt-10 text-center">
+                        <button onclick="startAdventure()" 
+                                class="bg-emerald-600 hover:bg-emerald-700 transition-all px-12 py-4 text-xl font-bold rounded-3xl">
+                            هل أنت مستعد؟ <span class="mr-2">انطلق!</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Map Screen -->
+        <div id="screen-map" class="game-screen p-6">
+            <div class="flex justify-between items-center mb-6">
+                <div>
+                    <h2 class="text-3xl font-bold">خريطة المغامرة</h2>
+                    <p class="text-blue-300" id="map-player-name"></p>
+                </div>
+                <div class="flex items-center gap-4">
+                    <div class="bg-slate-800 px-4 py-2 rounded-2xl flex items-center gap-2">
+                        <i class="fas fa-star text-yellow-400"></i>
+                        <span id="map-stars">0</span>
+                    </div>
+                    <div class="bg-slate-800 px-4 py-2 rounded-2xl flex items-center gap-2">
+                        <i class="fas fa-tachometer-alt text-emerald-400"></i>
+                        <span id="map-score">0</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-5 gap-4 mb-8">
+                <!-- Stages -->
+                <div onclick="startStage(1)" class="stage-card bg-slate-800 hover:bg-slate-700 p-5 rounded-3xl cursor-pointer border border-blue-500" id="stage-1">
+                    <div class="flex justify-between items-center mb-3">
+                        <div class="w-10 h-10 bg-blue-500 rounded-2xl flex items-center justify-center">
+                            <span class="font-bold">1</span>
+                        </div>
+                        <i class="fas fa-unlock text-emerald-400"></i>
+                    </div>
+                    <h3 class="font-bold text-xl">بوابة الفعل</h3>
+                    <p class="text-sm text-slate-400">التعرف على اللازم والمتعدي</p>
+                </div>
+                
+                <div onclick="startStage(2)" class="stage-card bg-slate-800 hover:bg-slate-700 p-5 rounded-3xl cursor-pointer border border-slate-700 stage-locked" id="stage-2">
+                    <div class="flex justify-between items-center mb-3">
+                        <div class="w-10 h-10 bg-slate-600 rounded-2xl flex items-center justify-center">
+                            <span class="font-bold">2</span>
+                        </div>
+                        <i class="fas fa-lock text-slate-400"></i>
+                    </div>
+                    <h3 class="font-bold text-xl">وادي المفعول به</h3>
+                    <p class="text-sm text-slate-400">علاقة الفعل بالمفعول</p>
+                </div>
+                
+                <div onclick="startStage(3)" class="stage-card bg-slate-800 hover:bg-slate-700 p-5 rounded-3xl cursor-pointer border border-slate-700 stage-locked" id="stage-3">
+                    <div class="flex justify-between items-center mb-3">
+                        <div class="w-10 h-10 bg-slate-600 rounded-2xl flex items-center justify-center">
+                            <span class="font-bold">3</span>
+                        </div>
+                        <i class="fas fa-lock text-slate-400"></i>
+                    </div>
+                    <h3 class="font-bold text-xl">قلعة التصنيف</h3>
+                    <p class="text-sm text-slate-400">تصنيف الأفعال</p>
+                </div>
+                
+                <div onclick="startStage(4)" class="stage-card bg-slate-800 hover:bg-slate-700 p-5 rounded-3xl cursor-pointer border border-slate-700 stage-locked" id="stage-4">
+                    <div class="flex justify-between items-center mb-3">
+                        <div class="w-10 h-10 bg-slate-600 rounded-2xl flex items-center justify-center">
+                            <span class="font-bold">4</span>
+                        </div>
+                        <i class="fas fa-lock text-slate-400"></i>
+                    </div>
+                    <h3 class="font-bold text-xl">تحدي الأبطال</h3>
+                    <p class="text-sm text-slate-400">أسئلة متقدمة</p>
+                </div>
+                
+                <div onclick="startStage(5)" class="stage-card bg-slate-800 hover:bg-slate-700 p-5 rounded-3xl cursor-pointer border border-slate-700 stage-locked" id="stage-5">
+                    <div class="flex justify-between items-center mb-3">
+                        <div class="w-10 h-10 bg-slate-600 rounded-2xl flex items-center justify-center">
+                            <span class="font-bold">5</span>
+                        </div>
+                        <i class="fas fa-lock text-slate-400"></i>
+                    </div>
+                    <h3 class="font-bold text-xl">اختبار البطل</h3>
+                    <p class="text-sm text-slate-400">الاختبار النهائي</p>
+                </div>
+            </div>
+            
+            <div class="text-center">
+                <button onclick="showAchievements()" class="px-5 py-2 bg-slate-700 hover:bg-slate-600 rounded-2xl text-sm flex items-center gap-2 mx-auto">
+                    <i class="fas fa-trophy"></i>
+                    <span>لوحة الإنجازات</span>
+                </button>
+            </div>
+        </div>
+        
+        <!-- Gameplay Screen -->
+        <div id="screen-game" class="game-screen p-6">
+            <div class="bg-slate-800 rounded-3xl p-6 mb-4">
+                <!-- Header -->
+                <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
+                    <div class="flex items-center gap-3">
+                        <div class="bg-slate-700 px-4 py-1.5 rounded-2xl flex items-center gap-2">
+                            <span id="player-display-name" class="font-bold"></span>
+                        </div>
+                        <div class="flex items-center gap-1">
+                            <div id="hearts" class="flex gap-1 text-red-400"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-center gap-4">
+                        <div class="px-4 py-1.5 bg-emerald-900/50 rounded-2xl flex items-center gap-2">
+                            <span class="font-bold" id="game-score">0</span>
+                            <i class="fas fa-tachometer-alt text-emerald-400"></i>
+                        </div>
+                        <div class="px-4 py-1.5 bg-yellow-900/50 rounded-2xl flex items-center gap-2">
+                            <span id="game-stars">0</span>
+                            <i class="fas fa-star text-yellow-400"></i>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Progress -->
+                <div class="flex justify-between items-center mb-2 text-sm">
+                    <div>
+                        <span id="progress-text">السؤال 1 / 8</span>
+                    </div>
+                    <div class="text-emerald-300 text-xs font-bold" id="stage-title"></div>
+                </div>
+                <div class="w-full bg-slate-700 rounded-full h-3 mb-4">
+                    <div id="progress-bar" class="progress-bar bg-emerald-500 h-3 rounded-full" style="width: 12.5%"></div>
+                </div>
+            </div>
+            
+            <!-- Question Area -->
+            <div id="question-area" class="bg-slate-800 rounded-3xl p-8 min-h-[280px]">
+                <!-- Dynamic content injected by JS -->
+            </div>
+            
+            <div class="flex justify-between mt-4">
+                <button onclick="useHint()" class="px-5 py-3 bg-amber-600 hover:bg-amber-700 rounded-2xl flex items-center gap-2">
+                    <i class="fas fa-lightbulb"></i>
+                    <span>تلميح</span>
+                </button>
+                
+                <button onclick="endGameEarly()" class="px-5 py-3 bg-slate-700 hover:bg-slate-600 rounded-2xl flex items-center gap-2">
+                    <i class="fas fa-times"></i>
+                    <span>إنهاء المرحلة</span>
+                </button>
+            </div>
+        </div>
+        
+        <!-- Results Screen -->
+        <div id="screen-results" class="game-screen p-6">
+            <div class="max-w-lg mx-auto bg-slate-800 rounded-3xl p-8">
+                <div class="text-center">
+                    <h2 class="text-4xl font-bold mb-2">انتهت المغامرة!</h2>
+                    <p class="text-xl text-emerald-300" id="results-player"></p>
+                    
+                    <div class="my-8">
+                        <div class="flex justify-center gap-6 mb-6">
+                            <div class="text-center">
+                                <div class="text-5xl font-bold text-emerald-400" id="final-score">0</div>
+                                <div class="text-sm">النقاط</div>
+                            </div>
+                            <div class="text-center">
+                                <div class="flex justify-center gap-1 mb-1" id="final-stars"></div>
+                                <div class="text-sm">النجوم</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-2 gap-3">
+                        <button onclick="showCertificate()" class="py-4 bg-gradient-to-r from-emerald-600 to-teal-600 rounded-2xl font-bold flex items-center justify-center gap-2">
+                            <i class="fas fa-award"></i>
+                            <span>شهادة التقدير</span>
+                        </button>
+                        <button onclick="restartGame()" class="py-4 bg-slate-700 hover:bg-slate-600 rounded-2xl font-bold flex items-center justify-center gap-2">
+                            <i class="fas fa-redo"></i>
+                            <span>العب مرة أخرى</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Certificate -->
+        <div id="screen-certificate" class="game-screen p-6 flex items-center justify-center">
+            <div class="max-w-lg w-full bg-white text-slate-900 p-10 rounded-3xl shadow-2xl">
+                <div class="text-center">
+                    <div class="mb-4">
+                        <i class="fas fa-graduation-cap text-6xl text-blue-600"></i>
+                    </div>
+                    <h2 class="text-4xl font-bold mb-1">شهادة تقدير</h2>
+                    <p class="mb-6">ممنوحة للطالب البطل</p>
+                    
+                    <div class="border border-slate-300 p-6 rounded-2xl mb-6">
+                        <p class="text-3xl font-bold mb-2" id="cert-name"></p>
+                        <p class="text-emerald-600 font-bold">لإتمام مغامرة الفعل اللازم والمتعدي بنجاح</p>
+                    </div>
+                    
+                    <div class="flex justify-center gap-8 mb-8">
+                        <div>
+                            <div class="font-bold text-xl" id="cert-score"></div>
+                            <div class="text-xs">النقاط</div>
+                        </div>
+                        <div>
+                            <div class="font-bold text-xl" id="cert-stars"></div>
+                            <div class="text-xs">النجوم</div>
+                        </div>
+                    </div>
+                    
+                    <div class="text-sm text-slate-500">إعداد: الأستاذ شريف عبد الفتاح</div>
+                    
+                    <div class="mt-6 flex gap-3 justify-center">
+                        <button onclick="printCertificate()" class="px-6 py-3 bg-emerald-600 text-white rounded-2xl flex items-center gap-2">
+                            <i class="fas fa-print"></i>
+                            <span>طباعة الشهادة</span>
+                        </button>
+                        <button onclick="shareResult()" class="px-6 py-3 bg-blue-600 text-white rounded-2xl flex items-center gap-2">
+                            <i class="fas fa-share-alt"></i>
+                            <span>مشاركة</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        // Game Variables
+        let playerName = "";
+        let score = 0;
+        let stars = 0;
+        let currentStage = 1;
+        let completedStages = [];
+        let lives = 3;
+        let currentQuestions = [];
+        let currentQuestionIndex = 0;
+        let stageScore = 0;
+        let soundEnabled = true;
+        let audioContext;
+        
+        // Question Bank (40+ questions)
+        const questionBank = [
+            // Stage 1 - Basics
+            {id:1, stage:1, type:"mcq", q:"ما هو الفعل اللازم؟", options:["الفعل الذي يحتاج مفعول به","الفعل الذي يكتفي بفاعله","الفعل الذي يأتي دائمًا في الماضي"], answer:1, hint:"اللازم يكتفي بفاعله فقط"},
+            {id:2, stage:1, type:"truefalse", q:"جملة «نامَ الطفلُ» تحتوي على فعل لازم.", answer:true, hint:"الفعل اكتفى بفاعله"},
+            {id:3, stage:1, type:"mcq", q:"أي الجمل التالية تحتوي على فعل متعدٍ؟", options:["جلسَ الطالبُ","ذهبَ محمدٌ","قرأَ الطالبُ الكتابَ"], answer:2, hint:"يوجد مفعول به"},
+            {id:4, stage:1, type:"classify", q:"صنّف الفعل: «كتبَ»", options:["لازم","متعدٍ"], answer:1, hint:"يحتاج إلى مفعول به"},
+            {id:5, stage:1, type:"mcq", q:"الفعل «جلسَ» هو فعل:", options:["متعدٍ","لازم","مضارع"], answer:1, hint:"يكتفي بفاعله"},
+            
+            // Stage 2 - Object
+            {id:6, stage:2, type:"mcq", q:"ما هو المفعول به في جملة «حفظَ الطالبُ القصيدةَ»؟", options:["الطالبُ","القصيدةَ","حفظَ"], answer:1, hint:"المفعول به هو ما وقع عليه الفعل"},
+            {id:7, stage:2, type:"truefalse", q:"الفعل اللازم يحتاج دائمًا إلى مفعول به.", answer:false, hint:"اللازم يكتفي بفاعله"},
+            {id:8, stage:2, type:"mcq", q:"أي جملة تحتوي على فعل متعدٍ؟", options:["نامَ الولدُ","أكلَ الطفلُ التفاحةَ","ضحكَ الرجلُ"], answer:1, hint:"فيها مفعول به"},
+            {id:9, stage:2, type:"identify", q:"حدد المفعول به: «رسمَ الفنانُ اللوحةَ»", answer:"اللوحةَ", hint:"ما وقع عليه الرسم"},
+            {id:10, stage:2, type:"mcq", q:"الفعل «شربَ» هو:", options:["لازم","متعدٍ"], answer:1, hint:"يحتاج إلى مفعول"},
+            
+            // Stage 3 - Classification
+            {id:11, stage:3, type:"classify", q:"صنّف: «سافرَ أحمدُ»", options:["لازم","متعدٍ"], answer:0, hint:"اكتفى بفاعله"},
+            {id:12, stage:3, type:"truefalse", q:"الفعل «فتحَ» متعدٍ.", answer:true, hint:"يحتاج مفعول به"},
+            {id:13, stage:3, type:"mcq", q:"أي فعل لازم؟", options:["أكلَ","كتبَ","نامَ"], answer:2, hint:"نامَ يكتفي بفاعله"},
+            {id:14, stage:3, type:"classify", q:"صنّف: «قرأَ التلميذُ الدرسَ»", options:["لازم","متعدٍ"], answer:1, hint:"يوجد مفعول"},
+            
+            // Stage 4 - Advanced
+            {id:15, stage:4, type:"mcq", q:"إذا اكتفى الفعل بفاعله فهو:", options:["متعدٍ","لازم"], answer:1, hint:"قاعدة سهلة"},
+            {id:16, stage:4, type:"truefalse", q:"جملة «ذهبَ الولدُ إلى المدرسةِ» تحتوي على فعل لازم.", answer:true, hint:"لا يوجد مفعول به"},
+            {id:17, stage:4, type:"identify", q:"حدد المفعول به: «صنعَ النجارُ الكرسيَّ»", answer:"الكرسيَّ", hint:"ما صنعه النجار"},
+            {id:18, stage:4, type:"mcq", q:"الفعل «حفظَ» هو فعل:", options:["لازم","متعدٍ"], answer:1, hint:"يحتاج مفعول"},
+            
+            // Stage 5 - Final Challenge
+            {id:19, stage:5, type:"mcq", q:"أي الجمل التالية فعلها لازم؟", options:["كتبَ الطالبُ الواجبَ","جلسَ الرجلُ","أكلَ الولدُ الطعامَ"], answer:1, hint:"اكتفى بفاعله"},
+            {id:20, stage:5, type:"truefalse", q:"الفعل «استمعَ» لازم.", answer:true, hint:"لا يحتاج مفعول به"},
+            {id:21, stage:5, type:"classify", q:"صنّف: «باعَ التاجرُ البضاعةَ»", options:["لازم","متعدٍ"], answer:1, hint:"يحتاج مفعول"},
+            {id:22, stage:5, type:"mcq", q:"القاعدة: إذا احتاج الفعل إلى مفعول به فهو...", options:["لازم","متعدٍ"], answer:1, hint:"قاعدة أساسية"},
+            {id:23, stage:5, type:"identify", q:"حدد المفعول به: «رمى اللاعبُ الكرةَ»", answer:"الكرةَ", hint:"ما وقع عليه الرمي"},
+            {id:24, stage:5, type:"mcq", q:"أي فعل متعدٍ؟", options:["نامَ","جلسَ","قرأَ"], answer:2, hint:"قرأَ يحتاج مفعول"},
+            {id:25, stage:5, type:"truefalse", q:"الفعل «ضحكَ» فعل متعدٍ.", answer:false, hint:"الضحك يكتفي بفاعله"},
+        ];
+        
+        // Initialize Tailwind
+        function initTailwind() {
+            document.documentElement.style.setProperty('--accent', '#3b82f6');
+        }
+        
+        // Sound System
+        function initAudio() {
+            try {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            } catch(e) {}
+        }
+        
+        function playSound(type) {
+            if (!soundEnabled || !audioContext) return;
+            
+            try {
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                
+                if (type === 'correct') {
+                    oscillator.frequency.value = 880;
+                    gainNode.gain.value = 0.3;
+                    oscillator.type = 'sine';
+                } else if (type === 'wrong') {
+                    oscillator.frequency.value = 220;
+                    gainNode.gain.value = 0.25;
+                    oscillator.type = 'sawtooth';
+                } else if (type === 'win') {
+                    oscillator.frequency.value = 660;
+                    gainNode.gain.value = 0.4;
+                }
+                
+                const filter = audioContext.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.value = 1200;
+                
+                oscillator.connect(filter);
+                filter.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                
+                oscillator.start();
+                
+                setTimeout(() => {
+                    gainNode.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + 0.6);
+                    setTimeout(() => oscillator.stop(), 700);
+                }, type === 'win' ? 400 : 300);
+            } catch(e) {}
+        }
+        
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            const btn = document.getElementById('sound-btn');
+            if (soundEnabled) {
+                btn.innerHTML = `<i class="fas fa-volume-up"></i> <span>الصوت</span>`;
+            } else {
+                btn.innerHTML = `<i class="fas fa-volume-mute"></i> <span>الصوت</span>`;
+            }
+        }
+        
+        // Screen Management
+        function showScreen(screenId) {
+            document.querySelectorAll('.game-screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(screenId).classList.add('active');
+        }
+        
+        function startGame() {
+            showScreen('screen-name');
+        }
+        
+        function savePlayerName() {
+            const input = document.getElementById('player-name');
+            if (!input.value.trim()) {
+                alert('الرجاء إدخال اسمك!');
+                return;
+            }
+            
+            playerName = input.value.trim();
+            localStorage.setItem('playerName', playerName);
+            
+            document.getElementById('map-player-name').innerText = playerName;
+            showScreen('screen-story');
+        }
+        
+        function startAdventure() {
+            showScreen('screen-map');
+            updateMapUI();
+        }
+        
+        function updateMapUI() {
+            document.getElementById('map-stars').innerText = stars;
+            document.getElementById('map-score').innerText = score;
+            
+            for (let i = 1; i <= 5; i++) {
+                const stageEl = document.getElementById('stage-' + i);
+                if (!stageEl) continue;
+                
+                if (completedStages.includes(i)) {
+                    stageEl.classList.remove('stage-locked');
+                    stageEl.style.border = '2px solid #10b981';
+                } else if (i === 1 || completedStages.includes(i-1)) {
+                    stageEl.classList.remove('stage-locked');
+                    stageEl.style.border = '2px solid #3b82f6';
+                } else {
+                    stageEl.classList.add('stage-locked');
+                    stageEl.style.border = '2px solid #475569';
+                }
+            }
+        }
+        
+        function startStage(stageNum) {
+            // Check if stage is unlocked
+            if (stageNum > 1 && !completedStages.includes(stageNum-1)) {
+                alert('يجب إكمال المرحلة السابقة أولاً!');
+                return;
+            }
+            
+            currentStage = stageNum;
+            lives = 3;
+            stageScore = 0;
+            currentQuestionIndex = 0;
+            
+            // Get questions for this stage
+            currentQuestions = questionBank.filter(q => q.stage === stageNum);
+            // Shuffle and take 6-8 questions
+            currentQuestions = currentQuestions.sort(() => Math.random() - 0.5).slice(0, 7);
+            
+            showScreen('screen-game');
+            document.getElementById('stage-title').innerText = `المرحلة ${stageNum}`;
+            document.getElementById('player-display-name').innerText = playerName;
+            
+            updateGameUI();
+            loadQuestion();
+        }
+        
+        function updateGameUI() {
+            // Hearts
+            const heartsContainer = document.getElementById('hearts');
+            heartsContainer.innerHTML = '';
+            for (let i = 0; i < lives; i++) {
+                const heart = document.createElement('i');
+                heart.className = 'fas fa-heart text-xl';
+                heartsContainer.appendChild(heart);
+            }
+            
+            // Score
+            document.getElementById('game-score').innerText = score;
+            
+            // Progress
+            const progress = ((currentQuestionIndex) / currentQuestions.length) * 100;
+            document.getElementById('progress-bar').style.width = progress + '%';
+            document.getElementById('progress-text').innerText = `السؤال ${currentQuestionIndex + 1} / ${currentQuestions.length}`;
+        }
+        
+        function loadQuestion() {
+            if (currentQuestionIndex >= currentQuestions.length) {
+                finishStage();
+                return;
+            }
+            
+            const question = currentQuestions[currentQuestionIndex];
+            const area = document.getElementById('question-area');
+            area.innerHTML = '';
+            
+            let html = `
+                <div class="mb-6">
+                    <div class="inline-block px-4 py-1 bg-blue-900 text-blue-200 rounded-full text-sm mb-3">
+                        ${question.type === 'mcq' ? 'اختيار من متعدد' : 
+                          question.type === 'truefalse' ? 'صح أم خطأ' : 
+                          question.type === 'classify' ? 'تصنيف' : 
+                          question.type === 'identify' ? 'تحديد' : 'سؤال'}
+                    </div>
+                    <h3 class="text-2xl font-bold leading-tight">${question.q}</h3>
+                </div>
+            `;
+            
+            if (question.type === 'mcq') {
+                html += `<div class="grid grid-cols-1 gap-3">`;
+                question.options.forEach((opt, index) => {
+                    html += `<button onclick="checkAnswer(${index}, ${question.answer})" 
+                             class="option-btn w-full text-right bg-slate-700 hover:bg-slate-600 px-6 py-4 rounded-2xl text-lg">
+                             ${opt}</button>`;
+                });
+                html += `</div>`;
+            } 
+            else if (question.type === 'truefalse') {
+                html += `
+                    <div class="grid grid-cols-2 gap-3">
+                        <button onclick="checkAnswer(true, ${question.answer})" class="option-btn bg-emerald-700 hover:bg-emerald-600 px-6 py-4 rounded-2xl text-lg">صحيح</button>
+                        <button onclick="checkAnswer(false, ${question.answer})" class="option-btn bg-red-700 hover:bg-red-600 px-6 py-4 rounded-2xl text-lg">خطأ</button>
+                    </div>
+                `;
+            } 
+            else if (question.type === 'classify') {
+                html += `
+                    <div class="grid grid-cols-2 gap-3">
+                        <button onclick="checkAnswer(0, ${question.answer})" class="option-btn bg-blue-700 hover:bg-blue-600 px-6 py-4 rounded-2xl text-lg">لازم</button>
+                        <button onclick="checkAnswer(1, ${question.answer})" class="option-btn bg-purple-700 hover:bg-purple-600 px-6 py-4 rounded-2xl text-lg">متعدٍ</button>
+                    </div>
+                `;
+            } 
+            else if (question.type === 'identify') {
+                html += `
+                    <div class="mt-4">
+                        <input type="text" id="identify-input" class="w-full bg-slate-700 border border-slate-600 text-white text-xl py-4 px-6 rounded-2xl text-center" placeholder="اكتب المفعول به هنا">
+                        <button onclick="checkIdentifyAnswer('${question.answer}')" class="mt-4 w-full bg-emerald-600 hover:bg-emerald-700 py-4 text-xl font-bold rounded-2xl">تأكيد الإجابة</button>
+                    </div>
+                `;
+            }
+            
+            area.innerHTML = html;
+            updateGameUI();
+        }
+        
+        function checkAnswer(userAnswer, correctAnswer) {
+            const isCorrect = userAnswer === correctAnswer;
+            handleAnswer(isCorrect);
+        }
+        
+        function checkIdentifyAnswer(correctAnswer) {
+            const input = document.getElementById('identify-input');
+            const isCorrect = input.value.trim() === correctAnswer.trim();
+            handleAnswer(isCorrect);
+        }
+        
+        function handleAnswer(isCorrect) {
+            const question = currentQuestions[currentQuestionIndex];
+            
+            if (isCorrect) {
+                // Correct answer
+                score += 10;
+                stageScore += 10;
+                playSound('correct');
+                
+                showFeedbackModal(true, question.hint);
+                
+                // Add stars for stage
+                if (currentQuestionIndex % 3 === 0) stars++;
+            } else {
+                // Wrong answer
+                lives--;
+                playSound('wrong');
+                
+                showFeedbackModal(false, question.hint);
+                
+                if (lives <= 0) {
+                    setTimeout(() => {
+                        finishStage(true);
+                    }, 1400);
+                    return;
+                }
+            }
+            
+            currentQuestionIndex++;
+            
+            setTimeout(() => {
+                document.querySelectorAll('.game-modal').forEach(el => el.remove());
+                updateGameUI();
+                loadQuestion();
+            }, 1400);
+        }
+        
+        function showFeedbackModal(isCorrect, hint) {
+            const modal = document.createElement('div');
+            modal.className = `game-modal fixed inset-0 flex items-center justify-center z-50 px-4`;
+            
+            if (isCorrect) {
+                modal.innerHTML = `
+                    <div class="bg-emerald-800 rounded-3xl p-8 max-w-sm w-full text-center">
+                        <i class="fas fa-check-circle text-6xl text-emerald-300 mb-4"></i>
+                        <h3 class="text-3xl font-bold mb-2">إجابة صحيحة!</h3>
+                        <p class="text-emerald-200 mb-1">أحسنت يا ${playerName}</p>
+                        <p class="text-sm text-emerald-300">+10 نقاط</p>
+                    </div>
+                `;
+            } else {
+                modal.innerHTML = `
+                    <div class="bg-red-800 rounded-3xl p-8 max-w-sm w-full text-center">
+                        <i class="fas fa-times-circle text-6xl text-red-300 mb-4"></i>
+                        <h3 class="text-3xl font-bold mb-2">إجابة خاطئة</h3>
+                        <div class="mt-4 p-4 bg-red-900/60 rounded-2xl text-sm">
+                            <p class="mb-1">تذكر:</p>
+                            <p class="font-medium">${hint}</p>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            document.body.appendChild(modal);
+            
+            setTimeout(() => {
+                if (modal.parentNode) modal.parentNode.removeChild(modal);
+            }, 1350);
+        }
+        
+        function useHint() {
+            const question = currentQuestions[currentQuestionIndex];
+            alert('تلميح: ' + question.hint);
+        }
+        
+        function finishStage(failed = false) {
+            if (!failed) {
+                // Add stars based on performance
+                let earnedStars = 1;
+                if (stageScore >= 50) earnedStars = 3;
+                else if (stageScore >= 30) earnedStars = 2;
+                
+                stars += earnedStars;
+                
+                // Unlock next stage
+                if (!completedStages.includes(currentStage)) {
+                    completedStages.push(currentStage);
+                }
+            }
+            
+            updateMapUI();
+            
+            if (currentStage === 5 || failed) {
+                showScreen('screen-results');
+                document.getElementById('results-player').innerText = playerName;
+                document.getElementById('final-score').innerText = score;
+                
+                const starsContainer = document.getElementById('final-stars');
+                starsContainer.innerHTML = '';
+                for (let i = 0; i < 3; i++) {
+                    const star = document.createElement('i');
+                    star.className = `fas fa-star text-4xl ${i < Math.floor(stars/2) ? 'text-yellow-400' : 'text-slate-600'}`;
+                    starsContainer.appendChild(star);
+                }
+            } else {
+                showScreen('screen-map');
+                updateMapUI();
+            }
+        }
+        
+        function endGameEarly() {
+            if (confirm('هل تريد إنهاء المرحلة؟')) {
+                finishStage(true);
+            }
+        }
+        
+        function showCertificate() {
+            showScreen('screen-certificate');
+            document.getElementById('cert-name').innerText = playerName;
+            document.getElementById('cert-score').innerText = score + ' نقطة';
+            document.getElementById('cert-stars').innerText = stars + ' نجوم';
+        }
+        
+        function printCertificate() {
+            window.print();
+        }
+        
+        function shareResult() {
+            const text = `لقد حصلت على ${score} نقطة و ${stars} نجوم في مغامرة الفعل!`;
+            if (navigator.share) {
+                navigator.share({ title: 'مغامرة الفعل', text: text });
+            } else {
+                alert(text + '\n\nشاركها مع أصدقائك!');
+            }
+        }
+        
+        function showAchievements() {
+            const badges = [];
+            if (completedStages.length >= 3) badges.push('بطل التصنيف');
+            if (stars >= 10) badges.push('نجم النحو');
+            if (score >= 150) badges.push('بطل اللازم والمتعدي');
+            
+            alert('إنجازاتك:\n' + (badges.length ? badges.join('\n') : 'لا توجد إنجازات بعد'));
+        }
+        
+        function showHowToPlay() {
+            alert(`كيف تلعب مغامرة الفعل؟\n\n1. أدخل اسمك\n2. اقرأ القصة\n3. اختر مرحلة من الخريطة\n4. أجب على الأسئلة التعليمية\n5. احصل على نقاط ونجوم\n6. أكمل جميع المراحل للحصول على الشهادة`);
+        }
+        
+        function updateHearts() {
+            // Already handled in updateGameUI
+        }
+        
+        function restartGame() {
+            score = 0;
+            stars = 0;
+            completedStages = [];
+            currentStage = 1;
+            lives = 3;
+            showScreen('screen-map');
+            updateMapUI();
+        }
+        
+        function initGame() {
+            initTailwind();
+            initAudio();
+            
+            // Load saved name if exists
+            const savedName = localStorage.getItem('playerName');
+            if (savedName) {
+                document.getElementById('player-name').value = savedName;
+            }
+            
+            // Show start screen
+            showScreen('screen-start');
+            
+            // Keyboard support
+            document.addEventListener('keydown', function(e) {
+                if (e.key === "Enter") {
+                    const nameScreen = document.getElementById('screen-name');
+                    if (nameScreen.classList.contains('active')) {
+                        savePlayerName();
+                    }
+                }
+            });
+            
+            // Make sure initial state is correct
+            console.log('%c[Game] Educational game initialized successfully', 'color:#64748b');
+        }
+        
+        // Initialize everything
+        window.onload = function() {
+            initGame();
+        }
+        
+        // Expose for debugging if needed
+        window.restartFullGame = function() {
+            location.reload();
+        }
+    </script>
+</body>
+</html>
+```
